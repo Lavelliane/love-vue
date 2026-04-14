@@ -7,13 +7,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { getLessonById } from "@/src/data/lessons";
 import { getSanctumById, SANCTUMS } from "@/src/data/sanctums";
+import { getLessonStudy } from "@/src/data/studyData";
+import { createDefaultProgress } from "@/src/utils/progressStorage";
 import { useVuePreview } from "@/src/hooks/useVuePreview";
+import { useLessonProgress } from "@/src/hooks/useLessonProgress";
 import { fetchExplainChange } from "@/src/hooks/useAiTutor";
 import { useElder } from "@/src/hooks/useElder";
 import { useGameSave } from "@/src/hooks/useGameSave";
 import { VuePreview } from "@/src/components/VuePreview";
 import { ProgressBar } from "@/src/components/ProgressBar";
 import { ElderPanel } from "@/src/components/game/ElderPanel";
+import { StudyPanel } from "@/src/components/study/StudyPanel";
+import {
+  AcceptanceCriteriaPanel,
+  type VerifyStatus,
+} from "@/src/components/AcceptanceCriteriaPanel";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -36,6 +44,9 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
   );
   const { html, errorMessage } = useVuePreview(code, 400);
   const { save, completeSanctum, bumpElderCalls } = useGameSave();
+  const { progress, progressHydrated, addStudyPoints, unlockHintTier } =
+    useLessonProgress();
+  const safeProgress = progressHydrated ? progress : createDefaultProgress();
   const { messages, loading, error, send, clear } = useElder(
     save.playerName || "Visionary",
     meta?.locationName ?? "",
@@ -56,15 +67,18 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
   const explainTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const markedComplete = useRef(false);
   const hasEdited = useRef(false);
+  const [verifyStatus, setVerifyStatus] = useState<VerifyStatus>("idle");
 
   const runVictorySequence = useCallback(() => {
     if (!meta || markedComplete.current) return;
     markedComplete.current = true;
+    const wasNewSanctum = !save.completedSanctums.includes(meta.id);
     flushSync(() => {
       completeSanctum(meta.id);
     });
+    if (wasNewSanctum) addStudyPoints(5);
     router.replace(`/victory/sanctum/${meta.id}`);
-  }, [meta, completeSanctum, router]);
+  }, [meta, completeSanctum, router, save.completedSanctums, addStudyPoints]);
 
   useEffect(() => {
     if (!lesson) return;
@@ -73,6 +87,7 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
     setExplain("");
     markedComplete.current = false;
     hasEdited.current = false;
+    setVerifyStatus("idle");
   }, [lesson]);
 
   useEffect(() => {
@@ -107,6 +122,26 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
     [lesson, code],
   );
 
+  const study = useMemo(() => getLessonStudy(lessonId), [lessonId]);
+  const tiersUnlocked = safeProgress.hintTiersUnlocked[lessonId] ?? 0;
+  const handleUnlockHint = useCallback(() => {
+    return unlockHintTier(lessonId, study.hintCosts);
+  }, [lessonId, study.hintCosts, unlockHintTier]);
+
+  const verify = useCallback(() => {
+    setVerifyStatus(passed ? "pass" : "fail");
+  }, [passed]);
+
+  const resetWorkspace = useCallback(() => {
+    if (!lesson) return;
+    setCode(lesson.starterCode);
+    prevSnap.current = lesson.starterCode;
+    setExplain("");
+    hasEdited.current = false;
+    markedComplete.current = false;
+    setVerifyStatus("idle");
+  }, [lesson]);
+
   useEffect(() => {
     if (!lesson || !meta) return;
     if (passed && hasEdited.current && !markedComplete.current) {
@@ -116,8 +151,10 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
 
   const devAutoComplete = () => {
     if (!isDev || !lesson || !meta) return;
-    const candidate = lesson.starterCode;
-    if (!lesson.successCondition(candidate)) return;
+    const candidate = [lesson.solutionCode, lesson.starterCode].find(
+      (c) => c && lesson.successCondition(c),
+    );
+    if (!candidate) return;
     hasEdited.current = true;
     setCode(candidate);
     runVictorySequence();
@@ -169,6 +206,9 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-[var(--vt-surface-muted)] px-2 py-1 font-mono text-[11px] text-[var(--vt-vue)]">
+              Insight {safeProgress.studyPoints} pts
+            </span>
             {isDev ? (
               <button
                 type="button"
@@ -195,6 +235,17 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
             <div className="rpg-inset overflow-hidden">
               <VuePreview html={html} errorMessage={errorMessage} />
             </div>
+            <StudyPanel
+              sectionLabel="Sanctum"
+              studyOverview={study.studyOverview}
+              references={study.references}
+              hints={study.hints}
+              hintCosts={study.hintCosts}
+              contentKey={lessonId}
+              studyPoints={safeProgress.studyPoints}
+              tiersUnlocked={tiersUnlocked}
+              onUnlockNext={handleUnlockHint}
+            />
             <div className="rpg-parchment p-3">
               <p className="font-semibold text-[var(--vt-text)]">Goal</p>
               <p className="mt-1 font-serif text-sm text-[var(--vt-muted)]">
@@ -210,6 +261,13 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
                   : "Work the stone until the pattern holds."}
               </p>
             </div>
+            <AcceptanceCriteriaPanel
+              acceptanceCriteria={lesson.acceptanceCriteria}
+              onVerify={verify}
+              onReset={resetWorkspace}
+              verifyStatus={verifyStatus}
+              className="border-[var(--vt-border-wood)] bg-[var(--vt-surface-muted)]"
+            />
           </div>
 
           {/* Right: editor */}
@@ -226,6 +284,7 @@ export function SanctumRoom({ sanctumId }: { sanctumId: string }) {
                 onChange={(v) => {
                   hasEdited.current = true;
                   setCode(v);
+                  setVerifyStatus("idle");
                 }}
                 editableLineRanges={lesson.editableLineRanges}
                 height="520px"

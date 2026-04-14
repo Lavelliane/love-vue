@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import type { Challenge } from "@/src/data/challenges";
 import { challenges, getChallengeById } from "@/src/data/challenges";
@@ -12,6 +12,13 @@ import { useAiTutor } from "@/src/hooks/useAiTutor";
 import { useLessonProgress } from "@/src/hooks/useLessonProgress";
 import { VuePreview } from "@/src/components/VuePreview";
 import { AiTutor } from "@/src/components/AiTutor";
+import { StudyPanel } from "@/src/components/study/StudyPanel";
+import { getChallengeStudy } from "@/src/data/studyData";
+import { createDefaultProgress } from "@/src/utils/progressStorage";
+import {
+  AcceptanceCriteriaPanel,
+  type VerifyStatus,
+} from "@/src/components/AcceptanceCriteriaPanel";
 
 const CodeEditor = dynamic(
   () => import("@/src/components/CodeEditor").then((m) => m.CodeEditor),
@@ -44,18 +51,30 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
     challenge?.type ?? "",
     "dojo",
   );
-  const { progress, markChallengeComplete, bumpHint } = useLessonProgress();
+  const { progress, progressHydrated, markChallengeComplete, unlockHintTier } =
+    useLessonProgress();
+  const safeProgress = progressHydrated ? progress : createDefaultProgress();
 
   const [timerOn, setTimerOn] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<"idle" | "fail">("idle");
-  const [hintIdx, setHintIdx] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
+  const [verifyStatus, setVerifyStatus] = useState<VerifyStatus>("idle");
 
   const setCodeTracked = (v: string) => {
     setCode(v);
     setResult("idle");
+    setVerifyStatus("idle");
   };
+
+  useEffect(() => {
+    const c = getChallengeById(challengeId);
+    if (!c) return;
+    setCode(initialCode(c));
+    setResult("idle");
+    setShowSolution(false);
+    setVerifyStatus("idle");
+  }, [challengeId]);
 
   useEffect(() => {
     if (!timerOn || result !== "idle") return;
@@ -72,15 +91,16 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
     () => (challenge ? challenge.successCondition(code) : false),
     [challenge, code],
   );
-  const hintsUsed = progress.hintsUsed[challengeId] ?? 0;
-  const pointsLeft = Math.max(0, 3 - hintsUsed);
+  const study = useMemo(
+    () => (challenge ? getChallengeStudy(challenge.id, challenge.hints) : null),
+    [challenge],
+  );
+  const tiersUnlocked = safeProgress.hintTiersUnlocked[challengeId] ?? 0;
 
-  const revealHint = () => {
-    if (!challenge) return;
-    if (hintIdx >= challenge.hints.length) return;
-    bumpHint(challenge.id);
-    setHintIdx((h) => Math.min(h + 1, challenge.hints.length));
-  };
+  const handleUnlockHint = useCallback(() => {
+    if (!challenge || !study) return false;
+    return unlockHintTier(challenge.id, study.hintCosts);
+  }, [challenge, study, unlockHintTier]);
 
   const openVictory = () => {
     if (!challenge) return;
@@ -89,9 +109,24 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
     setResult("idle");
   };
 
+  const verify = () => {
+    if (!challenge) return;
+    setVerifyStatus(passed ? "pass" : "fail");
+    if (!passed) setResult("idle");
+  };
+
+  const resetWorkspace = useCallback(() => {
+    if (!challenge) return;
+    setCode(initialCode(challenge));
+    setResult("idle");
+    setShowSolution(false);
+    setVerifyStatus("idle");
+  }, [challenge]);
+
   const submit = () => {
     if (!challenge) return;
     if (passed) {
+      setVerifyStatus("pass");
       openVictory();
     } else {
       setResult("fail");
@@ -133,6 +168,9 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
           <h1 className="text-lg font-semibold">{challenge.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--accent-vue)]">
+            Insight {safeProgress.studyPoints} pts
+          </span>
           {isDev ? (
             <button
               type="button"
@@ -178,6 +216,19 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
         <main className="flex min-w-0 flex-1 flex-col gap-3 p-4 lg:flex-row">
           <section className="flex min-h-[300px] flex-1 flex-col gap-3 lg:max-w-[44%]">
             <VuePreview html={html} errorMessage={errorMessage} />
+            {study ? (
+              <StudyPanel
+                sectionLabel="Dojo"
+                studyOverview={study.studyOverview}
+                references={study.references}
+                hints={study.hints}
+                hintCosts={study.hintCosts}
+                contentKey={challenge.id}
+                studyPoints={safeProgress.studyPoints}
+                tiersUnlocked={tiersUnlocked}
+                onUnlockNext={handleUnlockHint}
+              />
+            ) : null}
             <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-muted)]">
               <p className="font-semibold text-[var(--text-primary)]">{challenge.title}</p>
               <p className="mt-2">{challenge.description}</p>
@@ -194,6 +245,12 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
                 </ul>
               ) : null}
             </div>
+            <AcceptanceCriteriaPanel
+              acceptanceCriteria={challenge.acceptanceCriteria}
+              onVerify={verify}
+              onReset={resetWorkspace}
+              verifyStatus={verifyStatus}
+            />
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -201,14 +258,6 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
                 className="rounded-md bg-[var(--accent-vue)] px-4 py-2 text-sm font-semibold text-[var(--vt-on-accent)]"
               >
                 Submit
-              </button>
-              <button
-                type="button"
-                onClick={revealHint}
-                disabled={hintIdx >= challenge.hints.length}
-                className="rounded-md border border-[var(--accent-warning)] px-4 py-2 text-sm text-[var(--accent-warning)] disabled:opacity-40"
-              >
-                Hint ({pointsLeft} pts left)
               </button>
               {challenge.solutionCode ? (
                 <button
@@ -220,19 +269,6 @@ export function ChallengeRoom({ challengeId }: { challengeId: string }) {
                 </button>
               ) : null}
             </div>
-            {hintIdx > 0 ? (
-              <div className="rounded-md border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)]">
-                <p className="text-xs uppercase text-[var(--text-muted)]">Hints</p>
-                <ul className="mt-2 list-decimal pl-4">
-                  {challenge.hints.slice(0, hintIdx).map((h, i) => (
-                    <li key={i} className="mb-1">
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
             {result === "fail" ? (
               <motion.div
                 initial={{ rotateY: 90 }}

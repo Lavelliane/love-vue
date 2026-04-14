@@ -102,13 +102,20 @@ export function ElderPanel({
               </p>
             ) : null}
             {error ? (
-              <p
-                className="font-serif text-sm"
-                style={{ color: "var(--vt-miniboss)" }}
+              <div
+                className="rounded-md border border-[var(--vt-border)] bg-[var(--vt-surface-muted)] p-2"
                 role="alert"
               >
-                Silence from the threshold. Try again.
-              </p>
+                <p
+                  className="font-serif text-sm"
+                  style={{ color: "var(--vt-miniboss)" }}
+                >
+                  Silence from the threshold. Try again.
+                </p>
+                <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[var(--vt-subtle)]">
+                  {error}
+                </p>
+              </div>
             ) : null}
           </div>
 

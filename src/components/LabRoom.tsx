@@ -2,15 +2,22 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { getLessonById, lessons } from "@/src/data/lessons";
+import { getLessonStudy } from "@/src/data/studyData";
+import { createDefaultProgress } from "@/src/utils/progressStorage";
 import { useVuePreview } from "@/src/hooks/useVuePreview";
 import { useAiTutor, fetchExplainChange } from "@/src/hooks/useAiTutor";
 import { useLessonProgress } from "@/src/hooks/useLessonProgress";
 import { VuePreview } from "@/src/components/VuePreview";
 import { ProgressBar } from "@/src/components/ProgressBar";
 import { AiTutor } from "@/src/components/AiTutor";
+import { StudyPanel } from "@/src/components/study/StudyPanel";
+import {
+  AcceptanceCriteriaPanel,
+  type VerifyStatus,
+} from "@/src/components/AcceptanceCriteriaPanel";
 
 const CodeEditor = dynamic(
   () => import("@/src/components/CodeEditor").then((m) => m.CodeEditor),
@@ -33,7 +40,9 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
     lesson?.concept ?? "",
     "lab",
   );
-  const { progress, markLessonComplete, setCurrentLesson } = useLessonProgress();
+  const { progress, progressHydrated, markLessonComplete, setCurrentLesson, unlockHintTier } =
+    useLessonProgress();
+  const safeProgress = progressHydrated ? progress : createDefaultProgress();
 
   const index = useMemo(
     () => lessons.findIndex((l) => l.id === lessonId),
@@ -49,6 +58,7 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
   );
   const explainTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const markedComplete = useRef(false);
+  const [verifyStatus, setVerifyStatus] = useState<VerifyStatus>("idle");
 
   useEffect(() => {
     if (!lesson) return;
@@ -56,6 +66,7 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
     prevSnap.current = lesson.starterCode;
     setExplain("");
     markedComplete.current = false;
+    setVerifyStatus("idle");
   }, [lesson]);
 
   useEffect(() => {
@@ -94,6 +105,30 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
     [lesson, code],
   );
 
+  const study = useMemo(() => getLessonStudy(lessonId), [lessonId]);
+  const tiersUnlocked = safeProgress.hintTiersUnlocked[lessonId] ?? 0;
+  const handleUnlockHint = useCallback(() => {
+    return unlockHintTier(lessonId, study.hintCosts);
+  }, [lessonId, study.hintCosts, unlockHintTier]);
+
+  const setCodeTracked = useCallback((v: string) => {
+    setCode(v);
+    setVerifyStatus("idle");
+  }, []);
+
+  const verify = useCallback(() => {
+    setVerifyStatus(passed ? "pass" : "fail");
+  }, [passed]);
+
+  const resetWorkspace = useCallback(() => {
+    if (!lesson) return;
+    setCode(lesson.starterCode);
+    prevSnap.current = lesson.starterCode;
+    setExplain("");
+    markedComplete.current = false;
+    setVerifyStatus("idle");
+  }, [lesson]);
+
   useEffect(() => {
     if (!lesson) return;
     if (passed && !markedComplete.current) {
@@ -131,10 +166,13 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
         <ProgressBar
           total={lessons.length}
           currentIndex={index}
-          completed={progress.completedLessons}
+          completed={safeProgress.completedLessons}
           ids={ids}
         />
         <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--accent-vue)]">
+            Insight {safeProgress.studyPoints} pts
+          </span>
           {prev ? (
             <Link
               className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:border-[var(--accent-vue)]"
@@ -161,6 +199,17 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
             className="flex min-h-[320px] flex-1 flex-col gap-3 lg:max-w-[44%]"
           >
             <VuePreview html={html} errorMessage={errorMessage} />
+            <StudyPanel
+              sectionLabel="Lab"
+              studyOverview={study.studyOverview}
+              references={study.references}
+              hints={study.hints}
+              hintCosts={study.hintCosts}
+              contentKey={lessonId}
+              studyPoints={safeProgress.studyPoints}
+              tiersUnlocked={tiersUnlocked}
+              onUnlockNext={handleUnlockHint}
+            />
             <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-muted)]">
               <p className="font-semibold text-[var(--text-primary)]">Goal</p>
               <p className="mt-1">{lesson.goalDescription}</p>
@@ -168,6 +217,12 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
                 {passed ? "Nice. Success checks pass for this lesson." : "Keep iterating until the checks pass."}
               </p>
             </div>
+            <AcceptanceCriteriaPanel
+              acceptanceCriteria={lesson.acceptanceCriteria}
+              onVerify={verify}
+              onReset={resetWorkspace}
+              verifyStatus={verifyStatus}
+            />
           </motion.section>
 
           <section className="flex min-h-[420px] min-w-0 flex-[1.2] flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-editor)]">
@@ -177,7 +232,7 @@ export function LabRoom({ lessonId }: { lessonId: string }) {
             <div className="min-h-0 flex-1">
               <CodeEditor
                 value={code}
-                onChange={setCode}
+                onChange={setCodeTracked}
                 editableLineRanges={lesson.editableLineRanges}
                 height="520px"
               />

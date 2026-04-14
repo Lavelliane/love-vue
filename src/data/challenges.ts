@@ -7,6 +7,8 @@ export type Challenge = {
   type: ChallengeType;
   title: string;
   description: string;
+  /** Bullets aligned with the automated success check. */
+  acceptanceCriteria: string[];
   /** Short story beat after a correct submit (dojo cutscene). */
   victoryCutscene: string;
   designAnalogy: string;
@@ -32,6 +34,10 @@ export const challenges: Challenge[] = [
     title: "The Counter Doesn't Count",
     description:
       "This counter should increment on click, but it doesn't. Find and fix the bug.",
+    acceptanceCriteria: [
+      "`data` is a function `data() { return { ... } }` (per-instance state).",
+      "Clicking the button increments `count` and updates the label.",
+    ],
     victoryCutscene:
       "The gate clicks. Somewhere a clock you do not remember resets. You fixed the tiniest hinge, and the whole city remembers how to count again.",
     designAnalogy:
@@ -93,6 +99,10 @@ const App = {
     title: "List Without Keys",
     description:
       "This list renders, but Vue warns about keys, and reordering may behave oddly. Fix it.",
+    acceptanceCriteria: [
+      "The repeated `<li>` (or row) uses `v-for` with `item in items`.",
+      "Each repeated node has `:key` bound to a stable id (e.g. `item.id`).",
+    ],
     victoryCutscene:
       "Names find their place in the line. Order returns without a word. You teach the stones to recognize each other again.",
     designAnalogy:
@@ -154,6 +164,10 @@ const App = {
     title: "Wire Up the Greeter",
     description:
       "The template is ready. Add a `data()` function that returns a `name` string used in the heading.",
+    acceptanceCriteria: [
+      "`data()` returns an object that includes `name`.",
+      "The heading greets `{{ name }}` (or equivalent).",
+    ],
     victoryCutscene:
       "A name spoken aloud. The mirror shows it because you said it. The city writes your voice into the ledger.",
     designAnalogy:
@@ -201,6 +215,11 @@ const App = {
     title: "Compute the Total",
     description:
       "`prices` is in `data`, but the total is missing. Add a `computed` property named `total`.",
+    acceptanceCriteria: [
+      "A `computed` option defines `total`.",
+      "`total` derives from the `prices` array (sum or equivalent).",
+      "The template shows `{{ total }}` where required.",
+    ],
     victoryCutscene:
       "Numbers add up the way you promised. The ledger smiles. You are not guessing anymore. You are summing.",
     designAnalogy:
@@ -254,6 +273,11 @@ const App = {
     title: "Toggle with Labels",
     description:
       "Build a toggle that shows “On” or “Off” next to it and flips state when clicked.",
+    acceptanceCriteria: [
+      "`data()` holds a boolean (e.g. `on`).",
+      "Clicking toggles that boolean (`@click` / method).",
+      "The UI shows On vs Off (or equivalent) based on state.",
+    ],
     victoryCutscene:
       "On. Off. A breath between them. You gave the world a switch that obeys the hand.",
     designAnalogy:
@@ -295,7 +319,7 @@ const App = {
       "Give the pill a green background when \`on\` is true using conditional styles or classes.",
     ],
     successCondition: (code) =>
-      code.includes("on") &&
+      /\bon\s*:\s*(false|true)/.test(code) &&
       (code.includes("v-if") || code.includes("?")) &&
       code.includes("@click") &&
       /On|Off/i.test(code),
@@ -338,6 +362,11 @@ const App = {
     title: "Star Rating Row",
     description:
       "Create a 1-5 star rating: five clickable stars; clicking star N sets rating to N.",
+    acceptanceCriteria: [
+      "Five stars (or five controls) appear in a row (`v-for` is typical).",
+      "Clicking star N sets `rating` to N.",
+      "Filled vs empty reflects `rating` (e.g. ★ vs ☆).",
+    ],
     victoryCutscene:
       "Five small suns. You chose how bright the night gets. The map remembers your rating.",
     designAnalogy:

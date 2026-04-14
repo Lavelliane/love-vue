@@ -1,26 +1,307 @@
 @import "tailwindcss";
 
+@property --life {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ============================================================
+   Vuetopia: text-first, film-noir → warmth as you progress
+   --life: 0 = black / white / gray (70s still); 1 = color & warmth
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --life: 0;
+
+  /* ─── Monochrome (film) ─── */
+  --m-bg: #d4d4d4;
+  --m-bg-deep: #bfbfbf;
+  --m-surface: #e0e0e0;
+  --m-surface-muted: #d8d8d8;
+  --m-surface-deep: #c9c9c9;
+  --m-parchment: #dcdcdc;
+  --m-text: #121212;
+  --m-muted: #4a4a4a;
+  --m-subtle: #6b6b6b;
+  --m-faint: #8c8c8c;
+  --m-ink-title: #0a0a0a;
+  --m-border: #8f8f8f;
+  --m-border-strong: #6e6e6e;
+  --m-border-wood: #5c5c5c;
+  --m-vue: #4d4d4d;
+  --m-vue-hover: #3d3d3d;
+  --m-vue-pale: #c4c4c4;
+  --m-on-accent: #ececec;
+  --m-link: #3d3d3d;
+  --m-brown: #4a4a4a;
+  --m-brown-hover: #3a3a3a;
+  --m-brown-pale: #cfcfcf;
+  --m-danger: #2a2a2a;
+  --m-danger-soft: rgba(20, 20, 20, 0.12);
+  --m-miniboss: #3d3d3d;
+  --m-miniboss-soft: rgba(30, 30, 30, 0.12);
+  --m-success-soft: rgba(40, 40, 40, 0.14);
+  --m-overlay-success: rgba(40, 40, 40, 0.2);
+  --m-preview-bg: #d0d0d0;
+  --m-hp-track: #b8b8b8;
+  --m-bubble-user: #c8c8c8;
+  --m-bubble-elder: #d2d2d2;
+  --m-input-bg: #e4e4e4;
+  --m-input-border: #8a8a8a;
+  --m-locked-row-bg: #c8c8c8;
+  --m-map-card: #cfcfcf;
+  --m-map-fog-fill: #a8a8a8;
+  --m-map-built-fill: rgba(40, 40, 40, 0.22);
+  --m-map-active-fill: rgba(50, 50, 50, 0.22);
+  --m-map-stroke-built: #3d3d3d;
+  --m-map-stroke-active: #2a2a2a;
+  --m-map-stroke-muted: #7a7a7a;
+  --m-timer-ok: #3d3d3d;
+  --m-timer-warn: #2a2a2a;
+  --m-timer-danger: #1a1a1a;
+  --m-error-banner-bg: rgba(30, 30, 30, 0.12);
+  --m-error-banner-border: rgba(40, 40, 40, 0.35);
+
+  /* ─── Warm / romantic (full life) ─── */
+  --w-bg: #f5f0e8;
+  --w-bg-deep: #ede6d4;
+  --w-surface: #faf7f0;
+  --w-surface-muted: #f0ead8;
+  --w-surface-deep: #e6ddc8;
+  --w-parchment: #f8f3e7;
+  --w-text: #2a2116;
+  --w-muted: #6b5e48;
+  --w-subtle: #9e8e78;
+  --w-faint: #bba898;
+  --w-ink-title: #1e1609;
+  --w-border: #c8bda8;
+  --w-border-strong: #a89880;
+  --w-border-wood: #8a7055;
+  --w-vue: #3a7d44;
+  --w-vue-hover: #2e6337;
+  --w-vue-pale: #d4edda;
+  --w-on-accent: #f5f0e4;
+  --w-link: #5c3d4a;
+  --w-brown: #7a5c38;
+  --w-brown-hover: #63492c;
+  --w-brown-pale: #ede0cc;
+  --w-danger: #8b2942;
+  --w-danger-soft: rgba(139, 41, 66, 0.12);
+  --w-miniboss: #8b5a4a;
+  --w-miniboss-soft: rgba(139, 90, 74, 0.14);
+  --w-success-soft: rgba(58, 125, 68, 0.13);
+  --w-overlay-success: rgba(58, 125, 68, 0.22);
+  --w-preview-bg: #eee8d5;
+  --w-hp-track: #ddd0b8;
+  --w-bubble-user: #e8d4dc;
+  --w-bubble-elder: #e8dcc8;
+  --w-input-bg: #faf7f0;
+  --w-input-border: #c8bda8;
+  --w-locked-row-bg: #ede6d4;
+  --w-map-card: #e8e0cc;
+  --w-map-fog-fill: #c4b89c;
+  --w-map-built-fill: rgba(58, 125, 68, 0.28);
+  --w-map-active-fill: rgba(139, 90, 74, 0.22);
+  --w-map-stroke-built: #3a7d44;
+  --w-map-stroke-active: #8b5a4a;
+  --w-map-stroke-muted: #9e8e78;
+  --w-timer-ok: #3a7d44;
+  --w-timer-warn: #c45c12;
+  --w-timer-danger: #b32222;
+  --w-error-banner-bg: rgba(245, 166, 35, 0.14);
+  --w-error-banner-border: rgba(196, 92, 18, 0.35);
+
+  /* ─── Mixed (default = mono, blooms with --life) ─── */
+  --vt-bg: color-mix(in srgb, var(--m-bg) calc((1 - var(--life)) * 100%), var(--w-bg) calc(var(--life) * 100%));
+  --vt-bg-deep: color-mix(in srgb, var(--m-bg-deep) calc((1 - var(--life)) * 100%), var(--w-bg-deep) calc(var(--life) * 100%));
+  --vt-surface: color-mix(in srgb, var(--m-surface) calc((1 - var(--life)) * 100%), var(--w-surface) calc(var(--life) * 100%));
+  --vt-surface-muted: color-mix(in srgb, var(--m-surface-muted) calc((1 - var(--life)) * 100%), var(--w-surface-muted) calc(var(--life) * 100%));
+  --vt-surface-deep: color-mix(in srgb, var(--m-surface-deep) calc((1 - var(--life)) * 100%), var(--w-surface-deep) calc(var(--life) * 100%));
+  --vt-parchment: color-mix(in srgb, var(--m-parchment) calc((1 - var(--life)) * 100%), var(--w-parchment) calc(var(--life) * 100%));
+  --vt-text: color-mix(in srgb, var(--m-text) calc((1 - var(--life)) * 100%), var(--w-text) calc(var(--life) * 100%));
+  --vt-muted: color-mix(in srgb, var(--m-muted) calc((1 - var(--life)) * 100%), var(--w-muted) calc(var(--life) * 100%));
+  --vt-subtle: color-mix(in srgb, var(--m-subtle) calc((1 - var(--life)) * 100%), var(--w-subtle) calc(var(--life) * 100%));
+  --vt-faint: color-mix(in srgb, var(--m-faint) calc((1 - var(--life)) * 100%), var(--w-faint) calc(var(--life) * 100%));
+  --vt-ink-title: color-mix(in srgb, var(--m-ink-title) calc((1 - var(--life)) * 100%), var(--w-ink-title) calc(var(--life) * 100%));
+  --vt-border: color-mix(in srgb, var(--m-border) calc((1 - var(--life)) * 100%), var(--w-border) calc(var(--life) * 100%));
+  --vt-border-strong: color-mix(in srgb, var(--m-border-strong) calc((1 - var(--life)) * 100%), var(--w-border-strong) calc(var(--life) * 100%));
+  --vt-border-wood: color-mix(in srgb, var(--m-border-wood) calc((1 - var(--life)) * 100%), var(--w-border-wood) calc(var(--life) * 100%));
+  --vt-vue: color-mix(in srgb, var(--m-vue) calc((1 - var(--life)) * 100%), var(--w-vue) calc(var(--life) * 100%));
+  --vt-vue-hover: color-mix(in srgb, var(--m-vue-hover) calc((1 - var(--life)) * 100%), var(--w-vue-hover) calc(var(--life) * 100%));
+  --vt-vue-pale: color-mix(in srgb, var(--m-vue-pale) calc((1 - var(--life)) * 100%), var(--w-vue-pale) calc(var(--life) * 100%));
+  --vt-on-accent: color-mix(in srgb, var(--m-on-accent) calc((1 - var(--life)) * 100%), var(--w-on-accent) calc(var(--life) * 100%));
+  --vt-link: color-mix(in srgb, var(--m-link) calc((1 - var(--life)) * 100%), var(--w-link) calc(var(--life) * 100%));
+  --vt-cursor: #3a7d44;
+  --vt-brown: color-mix(in srgb, var(--m-brown) calc((1 - var(--life)) * 100%), var(--w-brown) calc(var(--life) * 100%));
+  --vt-brown-hover: color-mix(in srgb, var(--m-brown-hover) calc((1 - var(--life)) * 100%), var(--w-brown-hover) calc(var(--life) * 100%));
+  --vt-brown-pale: color-mix(in srgb, var(--m-brown-pale) calc((1 - var(--life)) * 100%), var(--w-brown-pale) calc(var(--life) * 100%));
+  --vt-danger: color-mix(in srgb, var(--m-danger) calc((1 - var(--life)) * 100%), var(--w-danger) calc(var(--life) * 100%));
+  --vt-danger-soft: color-mix(in srgb, var(--m-danger-soft) calc((1 - var(--life)) * 100%), var(--w-danger-soft) calc(var(--life) * 100%));
+  --vt-miniboss: color-mix(in srgb, var(--m-miniboss) calc((1 - var(--life)) * 100%), var(--w-miniboss) calc(var(--life) * 100%));
+  --vt-miniboss-soft: color-mix(in srgb, var(--m-miniboss-soft) calc((1 - var(--life)) * 100%), var(--w-miniboss-soft) calc(var(--life) * 100%));
+  --vt-success-soft: color-mix(in srgb, var(--m-success-soft) calc((1 - var(--life)) * 100%), var(--w-success-soft) calc(var(--life) * 100%));
+  --vt-overlay-success: color-mix(in srgb, var(--m-overlay-success) calc((1 - var(--life)) * 100%), var(--w-overlay-success) calc(var(--life) * 100%));
+  --vt-preview-bg: color-mix(in srgb, var(--m-preview-bg) calc((1 - var(--life)) * 100%), var(--w-preview-bg) calc(var(--life) * 100%));
+  --vt-hp-track: color-mix(in srgb, var(--m-hp-track) calc((1 - var(--life)) * 100%), var(--w-hp-track) calc(var(--life) * 100%));
+  --vt-bubble-user: color-mix(in srgb, var(--m-bubble-user) calc((1 - var(--life)) * 100%), var(--w-bubble-user) calc(var(--life) * 100%));
+  --vt-bubble-elder: color-mix(in srgb, var(--m-bubble-elder) calc((1 - var(--life)) * 100%), var(--w-bubble-elder) calc(var(--life) * 100%));
+  --vt-input-bg: color-mix(in srgb, var(--m-input-bg) calc((1 - var(--life)) * 100%), var(--w-input-bg) calc(var(--life) * 100%));
+  --vt-input-border: color-mix(in srgb, var(--m-input-border) calc((1 - var(--life)) * 100%), var(--w-input-border) calc(var(--life) * 100%));
+  --vt-locked-row-bg: color-mix(in srgb, var(--m-locked-row-bg) calc((1 - var(--life)) * 100%), var(--w-locked-row-bg) calc(var(--life) * 100%));
+  --vt-map-card: color-mix(in srgb, var(--m-map-card) calc((1 - var(--life)) * 100%), var(--w-map-card) calc(var(--life) * 100%));
+  --vt-map-fog-fill: color-mix(in srgb, var(--m-map-fog-fill) calc((1 - var(--life)) * 100%), var(--w-map-fog-fill) calc(var(--life) * 100%));
+  --vt-map-built-fill: color-mix(in srgb, var(--m-map-built-fill) calc((1 - var(--life)) * 100%), var(--w-map-built-fill) calc(var(--life) * 100%));
+  --vt-map-active-fill: color-mix(in srgb, var(--m-map-active-fill) calc((1 - var(--life)) * 100%), var(--w-map-active-fill) calc(var(--life) * 100%));
+  --vt-map-stroke-built: color-mix(in srgb, var(--m-map-stroke-built) calc((1 - var(--life)) * 100%), var(--w-map-stroke-built) calc(var(--life) * 100%));
+  --vt-map-stroke-active: color-mix(in srgb, var(--m-map-stroke-active) calc((1 - var(--life)) * 100%), var(--w-map-stroke-active) calc(var(--life) * 100%));
+  --vt-map-stroke-muted: color-mix(in srgb, var(--m-map-stroke-muted) calc((1 - var(--life)) * 100%), var(--w-map-stroke-muted) calc(var(--life) * 100%));
+  --vt-timer-ok: color-mix(in srgb, var(--m-timer-ok) calc((1 - var(--life)) * 100%), var(--w-timer-ok) calc(var(--life) * 100%));
+  --vt-timer-warn: color-mix(in srgb, var(--m-timer-warn) calc((1 - var(--life)) * 100%), var(--w-timer-warn) calc(var(--life) * 100%));
+  --vt-timer-danger: color-mix(in srgb, var(--m-timer-danger) calc((1 - var(--life)) * 100%), var(--w-timer-danger) calc(var(--life) * 100%));
+  --vt-error-banner-bg: color-mix(in srgb, var(--m-error-banner-bg) calc((1 - var(--life)) * 100%), var(--w-error-banner-bg) calc(var(--life) * 100%));
+  --vt-error-banner-border: color-mix(in srgb, var(--m-error-banner-border) calc((1 - var(--life)) * 100%), var(--w-error-banner-border) calc(var(--life) * 100%));
+
+  --bg-primary: var(--vt-bg);
+  --bg-surface: var(--vt-surface-muted);
+  --bg-editor: var(--vt-surface-muted);
+  --accent-vue: var(--vt-vue);
+  --accent-figma: #6b3fa0;
+  --accent-warning: var(--vt-miniboss);
+  --text-primary: var(--vt-text);
+  --text-muted: var(--vt-muted);
+  --border: var(--vt-border);
+  --background: var(--vt-bg);
+  --foreground: var(--vt-text);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg-primary: var(--bg-primary);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-editor: var(--bg-editor);
+  --color-accent-vue: var(--accent-vue);
+  --color-accent-figma: var(--accent-figma);
+  --color-accent-warning: var(--accent-warning);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
+  --font-serif: var(--font-lora);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  background: var(--vt-bg);
+  color: var(--vt-text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 14px;
+  box-shadow: inset 0 0 140px rgba(0, 0, 0, calc(0.14 * (1 - var(--life))));
 }
+
+/* Extra warmth + Vue green wash when --life is high (set on <html> by ThemeLifeProvider). */
+html.life-high body {
+  background:
+    linear-gradient(160deg, rgba(58, 125, 68, 0.1) 0%, transparent 44%),
+    linear-gradient(115deg, rgba(232, 213, 180, 0.38) 0%, transparent 42%),
+    var(--vt-bg);
+}
+
+html.life-full body {
+  background:
+    linear-gradient(168deg, rgba(58, 125, 68, 0.14) 0%, transparent 48%),
+    linear-gradient(110deg, rgba(255, 240, 220, 0.5) 0%, transparent 38%),
+    linear-gradient(305deg, rgba(139, 90, 74, 0.08) 0%, transparent 45%),
+    var(--vt-bg);
+}
+
+/* ── Panel styles (text-era) ─────────────────────────────── */
+
+.rpg-panel {
+  background: var(--vt-surface);
+  border: 2px solid var(--vt-border-wood);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px var(--vt-surface-deep),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.rpg-parchment {
+  background: var(--vt-parchment);
+  border: 1.5px solid var(--vt-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+
+.rpg-inset {
+  background: var(--vt-surface-deep);
+  border: 2px solid var(--vt-border-strong);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.rpg-btn-primary {
+  background: var(--vt-vue);
+  color: var(--vt-on-accent);
+  border: 2px solid var(--vt-vue-hover);
+  border-radius: 6px;
+  padding: 0.45rem 1.1rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 0 var(--vt-vue-hover);
+  transition: filter 0.1s, transform 0.1s;
+}
+.rpg-btn-primary:hover { filter: brightness(1.07); }
+.rpg-btn-primary:active { transform: translateY(1px); box-shadow: none; }
+
+.rpg-btn-secondary {
+  background: var(--vt-parchment);
+  color: var(--vt-text);
+  border: 2px solid var(--vt-border-wood);
+  border-radius: 6px;
+  padding: 0.42rem 1rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: 0 2px 0 var(--vt-border-strong);
+  transition: filter 0.1s, transform 0.1s;
+}
+.rpg-btn-secondary:hover { filter: brightness(0.97); }
+.rpg-btn-secondary:active { transform: translateY(1px); box-shadow: none; }
+
+.rpg-label {
+  font-family: var(--font-lora), Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vt-subtle);
+}
+
+.rpg-divider {
+  border: none;
+  border-top: 2px dashed var(--vt-border);
+  opacity: 0.6;
+}
+
+.font-mono-code {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+.lovevue-locked-line {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 4px,
+    rgba(0, 0, 0, 0.06) 4px,
+    rgba(0, 0, 0, 0.06) 8px
+  ) !important;
+}
+
